@@ -1,6 +1,73 @@
 --- a/ox-typst.el
 +++ b/ox-typst.el
-@@ -304,7 +305,9 @@
+@@ -114,9 +114,10 @@
+   :type 'string
+   :group 'org-export-typst)
+ 
+-(defcustom org-typst-heading-numbering "1."
+-  "Default numbering for headline used for the generated document."
+-  :type 'string
++(defcustom org-typst-heading-numbering nil
++  "Default numbering for headline used for the generated document.
++nil leaves headings unnumbered."
++  :type '(choice (const :tag "Unnumbered" nil) string)
+   :group 'org-export-typst)
+ 
+ (defcustom org-typst-inline-image-rules
+@@ -281,16 +282,37 @@
+ (defun org-typst-fixed-width (fixed-width _contents info)
+   (org-typst--raw (org-element-property :value fixed-width) fixed-width info))
+ 
+-(defun org-typst-footnote-definition (footnote-definition contents _info)
+-  (format "#hide[#footnote[%s] #label(%s)]"
+-          (org-trim contents)
+-          (org-typst--as-string
+-           (org-element-property :label footnote-definition))))
++;; Typst sets a footnote's text on the page where `#footnote[...]' itself
++;; stands. Emitting the body at the definition put every note on the page of
++;; the `* Footnotes' section, i.e. as endnotes. So the definition emits
++;; nothing; the first reference carries the body, later ones point back to it.
++(defun org-typst-footnote-definition (_footnote-definition _contents _info)
++  "")
+ 
+-(defun org-typst-footnote-reference (footnote-reference contents _info)
++(defun org-typst-footnote-reference (footnote-reference contents info)
+   (let ((label (org-element-property :label footnote-reference)))
+     (pcase (org-element-property :type footnote-reference)
+-      ('standard (format "#footnote(label(%s))" (org-typst--as-string label)))
++      ('standard
++       (let ((tag (org-typst--as-string (concat "fn-" label)))
++             (in-title (eq (org-element-type
++                            (org-element-lineage
++                             footnote-reference
++                             '(headline paragraph item table-cell verse-block)))
++                           'headline)))
++         (if (org-export-footnote-first-reference-p footnote-reference info)
++             (let ((body (org-trim
++                          (org-export-data
++                           (org-export-get-footnote-definition
++                            footnote-reference info)
++                           info))))
++               ;; In a heading title the note goes through `_fn', which drops
++               ;; it while the TOC renders the title (see the template).
++               (if in-title
++                   (format "#_fn([%s], label(%s))" body tag)
++                 (format "#footnote[%s] #label(%s)" body tag)))
++           (if in-title
++               (format "#_fn(label(%s))" tag)
++             (format "#footnote(label(%s))" tag)))))
+       ('inline (if label
+                    (format "#footnote[%s] #label(%s)"
+                            contents
+@@ -299,13 +321,16 @@
+       (_ nil))))
+ 
+ (defun org-typst-headline (headline contents info)
+-  (when-let* ((level (org-export-get-relative-level headline info))
++  (when-let* (((not (org-element-property :footnote-section-p headline)))
++              (level (org-export-get-relative-level headline info))
+               (title (org-export-data (org-element-property :title headline)
+                                       info))
                (label (org-typst--label nil headline info)))
      (concat
       (format "#heading(level: %s%s)"
@@ -11,7 +78,7 @@
               (if (or (org-export-excluded-from-toc-p headline info)
                       (not (org-export-numbered-headline-p headline info)))
                   ", outlined: false, numbering: none"
-@@ -488,7 +491,9 @@
+@@ -489,7 +514,9 @@
      (when with-smart-quotes
        (setq output (org-export-activate-smart-quotes output :typst info contents)))
      (org-typst--escape
@@ -22,7 +89,7 @@
         ,@(when (not with-smart-quotes)
             '("\"" "'")))
       output)))
-@@ -562,6 +567,15 @@
+@@ -563,6 +590,15 @@
  (defun org-typst-target (target contents info)
    (org-typst--label contents target info))
  
@@ -38,7 +105,7 @@
  (defun org-typst-template (contents info)
    (let ((title (plist-get info :title))
          (author (when (plist-get info :with-author)
-@@ -586,7 +600,9 @@
+@@ -587,11 +623,22 @@
                  (format ", author: \"<%s> %s\"" (car author) email))
                (format ", author: \"%s\"" (car author))))
          ")\n"))
@@ -47,5 +114,20 @@
 +             language
 +             (if (member language org-typst-rtl-languages) ", dir: rtl" "")))
       (when typst-header (format "%s\n" typst-header))
-      (when toc "#outline()\n")
+-     (when toc "#outline()\n")
++     ;; Footnotes in heading titles must stay out of the TOC: there they would
++     ;; print a marker, set the note on the TOC page and step the counter twice.
++     "#let _in_outline = state(\"_in_outline\", false)
++#let _fn(..args) = context if not _in_outline.get() {
++  let a = args.pos()
++  if a.len() == 2 [#footnote(a.at(0))#a.at(1)] else { footnote(a.at(0)) }
++}\n"
++     (when toc "#_in_outline.update(true)\n#outline()\n#_in_outline.update(false)\n#pagebreak()\n")
       (format "#set heading(numbering: %s)\n"
+-             (org-typst--as-string org-typst-heading-numbering))
++             (if org-typst-heading-numbering
++                 (org-typst--as-string org-typst-heading-numbering)
++               "none"))
+      contents)))
+ 
+ (defun org-typst-timestamp (timestamp _contents _info)

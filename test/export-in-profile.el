@@ -159,7 +159,10 @@
             ;; typst must reference note 1 before note 2, and the footnote
             ;; section must still be there.
             (when typst
-              (unless (string-match "#footnote(label(.1.))[^#]*#footnote(label(.2.))" typst)
+              ;; The first reference carries the note: `#footnote[...] #label("fn-N")'.
+              (unless (let ((one (string-match "#label(\"fn-1\")" typst))
+                            (two (string-match "#label(\"fn-2\")" typst)))
+                        (and one two (< one two)))
                 (my/export-test-fail "footnotes not in reading order in the generated typst"))
               ;; Ordering must not lose a note: both bodies have to survive it.
               (dolist (note '("הערה ראשונה בסדר הקריאה" "הערה שניה בסדר הקריאה"))

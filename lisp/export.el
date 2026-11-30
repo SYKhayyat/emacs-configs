@@ -2,7 +2,7 @@
 (defvar my/repo-root)
 
 ;; Commands without the code: `org-typst-export-to-pdf' and friends become
-;; known here and the exporter itself loads on first use.
+;; known here; the exporter itself is required at the end of this file.
 (let ((dir (expand-file-name "vendor/ox-typst" my/repo-root)))
   (add-to-list 'load-path dir)
   (load (expand-file-name "ox-typst-autoloads" dir) nil 'nomessage))
@@ -119,6 +119,8 @@ is narrowed.  ASYNC is refused: compilation here is synchronous."
 
 (with-eval-after-load 'ox-typst
   (advice-add 'org-typst-export-to-pdf :override #'my/org-typst-export-pdf))
+
+(require 'ox-typst)
 
 ;; The document language, not the keyboard layout: it decides hyphenation and,
 ;; with the vendored patch, whether Typst is told `dir: rtl' so a numbered

@@ -20,7 +20,7 @@ vendor (stage 4: magit, eglot dependencies, vterm).
 ## Local patch
 
 Both the MELPA snapshot and upstream master reject material from this
-repository's corpus. The vendored copy carries four small fixes on top, and
+repository's corpus. The vendored copy carries seven small fixes on top, and
 the fixtures in `test/export/fixtures/` fail closed if a re-vendor drops one.
 
 1. **Escape `[` and `]`** in `org-typst-plain-text`. The escape list skipped
@@ -40,6 +40,19 @@ the fixtures in `test/export/fixtures/` fail closed if a re-vendor drops one.
    same side as the text under it. The hebrew profile sets
    `org-export-default-language` to `he`; `test/export/fixtures/08-hebrew-rtl.org`
    carries `#+LANGUAGE: he` so the exporter-level check can exercise it.
+5. **Footnotes at the page bottom, not as endnotes.** Typst sets a note's text
+   on the page where `#footnote[...]` stands. Upstream emitted the body at the
+   definition (inside the `* Footnotes` section) and only a reference in the
+   text, so every note landed on the last pages. Now the definition emits
+   nothing, the first reference carries the body (`#footnote[...]
+   #label("fn-N")`) and later references point back to it. The footnote
+   section headline (`:footnote-section-p`) is not exported at all.
+6. **TOC on its own page, without heading footnotes.** A footnote in a heading
+   title goes through `_fn`, which emits nothing while a state flag set around
+   `#outline()` is on; otherwise the TOC printed a marker, set the note on the
+   TOC page and stepped the counter twice. A `#pagebreak()` follows the TOC.
+7. **Headings unnumbered by default.** `org-typst-heading-numbering` defaults
+   to nil (`numbering: none`); set it to `"1."` to get numbers back.
 
 A patch for upstream is kept as `upstream.patch` in this directory and was sent
 as https://github.com/jmpunkt/ox-typst/pull/62. Apply it to a clean clone with
