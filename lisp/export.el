@@ -122,6 +122,25 @@ is narrowed.  ASYNC is refused: compilation here is synchronous."
 
 (require 'ox-typst)
 
+;; Typst's footnote entry defaults indents the marker by 1em and lets wrapped
+;; lines fall back past it; 0em puts the marker, and every line, on the margin.
+;; The numbering adds the gap Typst leaves out between a marker and what follows
+;; it, so two notes referenced back to back read "2 3" rather than "23"; the
+;; entry `gap' gives the same visible break between two notes at the page
+;; bottom, whose default leaves them one line apart.
+;; Paragraph spacing is also what separates list blocks -- ox-typst emits one
+;; `#list' per item -- so 1em here is the same space between paragraphs and
+;; between list items.  Typst spells that same space differently per list kind:
+;; `par' spacing for paragraphs and bullets, the list's own `spacing' for an
+;; enum, where it also spaces the block from what surrounds it.
+(setq org-typst-default-header
+      (concat org-typst-default-header "\n"
+              "#set par(spacing: 1em)\n"
+              "#set list(spacing: 1em)\n"
+              "#set enum(spacing: 1em)\n"
+              "#set footnote.entry(indent: 0em, gap: 1em)\n"
+              "#set footnote(numbering: n => [#numbering(\"1\", n)#h(0.4em)])\n"))
+
 ;; The document language, not the keyboard layout: it decides hyphenation and,
 ;; with the vendored patch, whether Typst is told `dir: rtl' so a numbered
 ;; heading in a Hebrew sefer aligns right like the text under it.
