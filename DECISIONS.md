@@ -20,6 +20,7 @@ Everything below is judged against these (they were section 0 of the old plan.md
 
 - Startup: `(emacs-init-time)` 0.15-0.19 s when first measured; re-measured 2026-11-16 at ~0.27 s init and ~0.6-0.95 s until the daemon socket answers (old config: 6.1 s).
 - Profiles: hebrew = Hebrew notes (RTL, niqqud search, Hebrew font); notes = English Org/Markdown without that; ide = code.
+- Hebrew font: `my/apply-hebrew-font` sets Noto Serif Hebrew on the default fontset at load and from `after-make-frame-functions`. A daemon loads init before any GUI frame exists; the first frame then recreates the fontset and drops the mapping, so Hebrew fell back to FreeMono until the hook re-applied it.
 - Completion order: alphabetical, folders first, globally (no history ranking in M-x).
 - Mostly lazy (`:commands`, `:bind`, `:hook`; vertico, marginalia load at start on purpose) ; packages own `elpa/`, quickstart on.
 - Compat is the real GNU ELPA package, required in core.el before completion loads. corfu, vertico and consult declare `(compat "31")`; the compat.el Emacs 30 ships is a stub that provides the feature and nothing else, so `set-local`, `incf`, `decf` and `completion-list-candidate-at-point` were void — and because `vertico--setup` calls `set-local`, every minibuffer command (C-x C-f, C-x b, M-x) died with "Symbol's function definition is void: set-local". A package can be installed and still be missing from `load-path` at the moment it matters: this was fixed by requiring it early, not by installing it.

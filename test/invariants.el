@@ -21,7 +21,13 @@
   (when (memq my/profile '(hebrew notes))
     (unless (equal org-export-headline-levels 10) (push "headline levels not 10" bad)))
   (require 'org)
-  (when org-footnote-auto-adjust (push "org-footnote-auto-adjust must be nil" bad))
+  (if (memq my/profile '(hebrew notes))
+      (unless org-footnote-auto-adjust (push "org-footnote-auto-adjust must be t" bad))
+    (when org-footnote-auto-adjust (push "org-footnote-auto-adjust must be nil" bad)))
+  ;; The Hebrew font mapping is lost when a daemon's first GUI frame is made
+  ;; unless lisp/ui.el re-applies it there.
+  (unless (memq 'my/apply-hebrew-font after-make-frame-functions)
+    (push "my/apply-hebrew-font is not on after-make-frame-functions" bad))
   ;; The C-f remap is Hebrew machinery: hebrew only.
   (when (eq my/profile 'hebrew)
     (unless (eq (key-binding [remap forward-char]) 'right-char)
